@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,9 +20,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -38,11 +47,43 @@ fun CharacterListScreen(
     onCharacterClick: (Character) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
+    val query = viewModel.query.collectAsStateWithLifecycle()
+    val expend = rememberSaveable { mutableStateOf(false) }
+    val pullToRefreshState = rememberPullToRefreshState()
+    val listState = rememberLazyListState()
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+            last != null && last.index == listState.layoutInfo.visibleItemsInfo.size - 1
+        }
+    }
+//    LaunchedEffect(shouldLoadMore) {
+//        if (shouldLoadMore) {
+//            viewModel.handleIntent(CharacterListIntent.LoadingMore)
+//        }
+//    }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Rick and Morty") }) }
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column() {
+                        Text("Rick and Morty")
+                        TextField(
+                            value = query.value,
+                            onValueChange = {
+                                viewModel.search(it)
+                            }
+                        )
+                    }
+                }
+            )
+        }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+        ) {
             if (state.isLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else if (state.error != null) {
@@ -52,11 +93,25 @@ fun CharacterListScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
-                LazyColumn {
-                    items(state.characters, key = { it.id }) { character ->
-                        CharacterItem(
-                            character = character,
-                            onClick = { onCharacterClick(character) })
+                PullToRefreshBox(
+                    state = pullToRefreshState,
+                    onRefresh = { viewModel.handleIntent(CharacterListIntent.LoadCharacters) },
+                    isRefreshing = state.isLoading
+                ) {
+                    LazyColumn(state = listState) {
+                        items(state.characters, key = { it.id }, contentType = {}) { character ->
+                            CharacterItem(
+                                character = character,
+                                onClick = { onCharacterClick(character) })
+                        }
+                        if (!state.isLoadingMore) {
+                            item {
+                                TextButton(onClick = { viewModel.handleIntent(CharacterListIntent.LoadingMore) }) {
+                                    Text("Loading More")
+                                }
+                            }
+                        }
+
                     }
                 }
             }

@@ -21,7 +21,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,19 +29,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.gerry.rickmorty.data.Character
+import com.gerry.rickmorty.data.Location
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CharacterDetailScreen(
     viewModel: CharacterDetailViewModel,
-    characterId: Int,
+//    characterId: Int,
     onBackClick: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    LaunchedEffect(characterId) {
-        viewModel.handleIntent(CharacterDetailIntent.LoadDetails(characterId))
-    }
 
     Scaffold(
         topBar = {
@@ -88,44 +85,65 @@ fun CharacterDetailScreen(
                                 .padding(bottom = 16.dp),
                             contentScale = ContentScale.Crop
                         )
-
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = "Character Info",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(text = "Name: ${character.name}")
-                                Text(text = "Status: ${character.status}")
-                                Text(text = "Species: ${character.species}")
-
+                                CharacterCard(state.character)
                                 Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                    text = "Location Details",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                if (state.isLoading) {
-                                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-                                } else if (state.error != null) {
-                                    Text(
-                                        text = state.error ?: "Error loading location",
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                } else if (state.location != null) {
-                                    val location = state.location!!
-                                    Text(text = "Name: ${location.name}")
-                                    Text(text = "Type: ${location.type}")
-                                    Text(text = "Dimension: ${location.dimension}")
-                                    Text(text = "Residents: ${location.residents.size}")
-                                }
+                                LocationCard(state.location, state.isLoading, state.error)
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CharacterCard(character: Character?) {
+    Column() {
+        CharacterTitle()
+        CharacterName(character?.name ?: "")
+        Text(text = "Status: ${character?.status}")
+        Text(text = "Species: ${character?.species}")
+    }
+}
+
+@Composable
+fun CharacterTitle() {
+    Text(
+        text = "Character Info",
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+fun CharacterName(name: String) {
+    Text(text = "Name: $name")
+}
+
+
+@Composable
+fun LocationCard(location: Location?, isLoading: Boolean, error: String?) {
+    Column() {
+        Text(
+            text = "Location Details",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+        } else if (error != null) {
+            Text(
+                text = error ?: "Error loading location",
+                color = MaterialTheme.colorScheme.error
+            )
+        } else if (location != null) {
+            Text(text = "Name: ${location.name}")
+            Text(text = "Type: ${location.type}")
+            Text(text = "Dimension: ${location.dimension}")
+            Text(text = "Residents: ${location.residents.size}")
         }
     }
 }

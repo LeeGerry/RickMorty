@@ -47,11 +47,11 @@ fun RickMortyApp() {
             "detail/{characterId}",
             arguments = listOf(navArgument("characterId") { type = NavType.IntType })
         ) { backStackEntry ->
-            val characterId = backStackEntry.arguments?.getInt("characterId") ?: return@composable
+            //val characterId = backStackEntry.arguments?.getInt("characterId") ?: return@composable
             val viewModel: CharacterDetailViewModel = viewModel()
             CharacterDetailScreen(
                 viewModel = viewModel,
-                characterId = characterId,
+                //characterId = characterId,
                 onBackClick = { navController.popBackStack() }
             )
         }

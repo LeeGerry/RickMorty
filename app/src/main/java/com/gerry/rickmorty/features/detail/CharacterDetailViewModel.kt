@@ -1,5 +1,6 @@
 package com.gerry.rickmorty.features.detail
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gerry.rickmorty.data.Character
@@ -21,9 +22,16 @@ sealed class CharacterDetailIntent {
     data class LoadDetails(val characterId: Int) : CharacterDetailIntent()
 }
 
-class CharacterDetailViewModel : ViewModel() {
+class CharacterDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     private val _state = MutableStateFlow(CharacterDetailState())
     val state: StateFlow<CharacterDetailState> = _state.asStateFlow()
+    val characterId: StateFlow<Int?> = savedStateHandle.getStateFlow("characterId", null)
+
+    init {
+        characterId.value?.let {
+            handleIntent(CharacterDetailIntent.LoadDetails(it))
+        }
+    }
 
     fun handleIntent(intent: CharacterDetailIntent) {
         when (intent) {
